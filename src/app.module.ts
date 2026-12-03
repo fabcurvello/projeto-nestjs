@@ -1,3 +1,5 @@
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -103,7 +105,6 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
   ],
   providers: [
     AppService,
-
     ConvidadosService,
     LivrosService,
     ProdutosService,
@@ -112,6 +113,7 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
     AuthService,
     // Aula 31: a estratégia que valida o token JWT.
     JwtStrategy,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })
 
