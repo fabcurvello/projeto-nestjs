@@ -19,6 +19,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { Role } from '../auth/role.enum.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
 import { ProdutosService } from './produtos.service.js';
 import { CreateProdutoDto } from './dto/create-produto.dto.js';
 import { UpdateProdutoDto } from './dto/update-produto.dto.js';
@@ -31,6 +34,7 @@ import { FiltrosProdutoDto } from './dto/filtros-produto.dto.js';
 @Controller('produtos')
 export class ProdutosController {
   constructor(private readonly produtosService: ProdutosService) {}
+
   // POST /produtos
   @Post()
   @ApiOperation({ summary: 'Cria um novo produto' })
@@ -123,6 +127,10 @@ export class ProdutosController {
   
   // DELETE /produtos/:id
   @Delete(':id')
+  // Aula 32: só admin remove. O JwtAuthGuard vem da classe
+  // e roda primeiro; depois roda o RolesGuard.
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Remove um produto (somente se o estoque estiver zerado)',
@@ -130,6 +138,10 @@ export class ProdutosController {
   @ApiResponse({
     status: 204,
     description: 'Produto removido com sucesso.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Perfil sem permissão (exige admin).',
   })
   @ApiResponse({
     status: 400,

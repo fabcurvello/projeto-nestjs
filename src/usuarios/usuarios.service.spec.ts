@@ -66,6 +66,22 @@ describe('UsuariosService', () => {
     expect(sel.select).toHaveBeenCalledWith('-senha -__v');
   });
 
+  // Correção conforme material aula 32 página 73.
+  it('create ignora campos extras como roles (Aula 32)', async () => {
+    usuarioModel.create.mockResolvedValue({});
+    usuarioModel.findOne.mockReturnValue(comSelect({}));
+    await service.create({
+      ...dto,
+      roles: ['admin'],
+      _id: 'forjado',
+    } as never);
+    expect(usuarioModel.create).toHaveBeenCalledWith({
+      nome: dto.nome,
+      email: dto.email,
+      senha: dto.senha,
+    });
+  });
+
   it('findAll nunca deve pedir a senha', async () => {
     const consulta = {
       select: vi.fn().mockReturnThis(),

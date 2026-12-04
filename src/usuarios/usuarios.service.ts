@@ -21,8 +21,18 @@ export class UsuariosService {
     private readonly usuarioModel: Model<Usuario>,
   ) {}
   async create(dto: CreateUsuarioDto) {
+
+    // Aula 32: copia SÓ os campos permitidos. O TypeScript não
+    // filtra o corpo em runtime: sem isto, quem enviasse
+    // {"roles":["admin"]} no cadastro viraria admin.
+    const { nome, email, senha } = dto;
     // create() usa save() por baixo: o hook roda.
-    await this.usuarioModel.create(dto);
+    await this.usuarioModel.create({
+      nome,
+      email,
+      senha,
+    });
+
     // Devolve sem a senha (nem o hash).
     return this.usuarioModel
       .findOne({

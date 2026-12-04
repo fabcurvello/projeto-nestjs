@@ -84,8 +84,13 @@ describe('JwtAuthGuard (HTTP real)', () => {
     });
     const res = await chamar(token);
     expect(res.status).toBe(200);
+    //Correção conforme material aula 32 página 68.
     expect(await res.json()).toEqual({
-      ola: { userId: 'abc', email: 'a@a.com' },
+      ola: {
+        userId: 'abc',
+        email: 'a@a.com',
+        roles: [],
+      },
     });
   });
 
@@ -120,7 +125,7 @@ describe('JwtAuthGuard (HTTP real)', () => {
     const res = await fetch(`${base}/vitrine/aberta`);
     expect(res.status).toBe(200);
   });
-  
+
   it('rota sem @Public() continua exigindo token', async () => {
     const res = await fetch(`${base}/vitrine/fechada`);
     expect(res.status).toBe(401);

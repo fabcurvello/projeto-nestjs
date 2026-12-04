@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { ProdutosController } from './produtos.controller.js';
 import { ProdutosService } from './produtos.service.js';
+import { ROLES_KEY } from '../auth/roles.decorator.js';
 
 describe('ProdutosController', () => {
   let controller: ProdutosController;
@@ -34,6 +35,28 @@ describe('ProdutosController', () => {
   it('está protegido pelo JwtAuthGuard (Aula 31)', () => {
     const guards = Reflect.getMetadata('__guards__', ProdutosController);
     expect(guards?.includes(JwtAuthGuard)).toBe(true);
+  });
+
+  // Correção conforme material aula 32 página 71.
+  it('DELETE exige o perfil admin e o RolesGuard (Aula 32)', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      ProdutosController.prototype.remover,
+    );
+    expect(roles).toEqual(['admin']);
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      ProdutosController.prototype.remover,
+    );
+    expect(guards?.map((g: { name: string }) => g.name)).toEqual([
+      'RolesGuard',
+    ]);
+  });
+  
+  it('só o DELETE é restrito: findAll não tem @Roles', () => {
+    expect(
+      Reflect.getMetadata(ROLES_KEY, ProdutosController.prototype.findAll),
+    ).toBeUndefined();
   });
 
   it('buscarPorId deve devolver o produto', async () => {
@@ -78,7 +101,7 @@ describe('ProdutosController', () => {
     expect(produtosService.findAll).toHaveBeenCalledWith(filtros);
     expect(lista).toHaveLength(1);
   });
-  
+
   it('remover deve chamar o service e não devolver corpo', async () => {
     produtosService.delete.mockResolvedValue(undefined);
     await expect(controller.remover('abc')).resolves.toBeUndefined();
