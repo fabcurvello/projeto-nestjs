@@ -1,5 +1,3 @@
-import { APP_GUARD } from '@nestjs/core';
-import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -19,6 +17,7 @@ import { UsuariosService } from './usuarios/usuarios.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { JwtStrategy } from './auth/jwt.strategy.js';
+import { JwtRefreshStrategy } from './auth/jwt-refresh.strategy.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ConvidadosController } from './convidados/convidados.controller.js';
@@ -37,7 +36,6 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
   imports: [
     // Aula 18: variáveis de ambiente em toda a aplicação.
     ConfigModule.forRoot({ isGlobal: true }),
-
     // Aula 19: conexão com o MongoDB gerenciada pelo Nest
     // (substitui o mongoose.connect() manual do main.ts).
     MongooseModule.forRootAsync({
@@ -48,7 +46,6 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
         serverSelectionTimeoutMS: 3000,
         // O Nest usa createConnection(): os eventos NÃO
         // disparam em mongoose.connection (a global).
-
         onConnectionCreate: (connection: Connection) => {
           connection.on('connected', () => {
             console.log('Mongoose conectado ao MongoDB com sucesso!');
@@ -66,26 +63,27 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
     }),
 
     // Aula 30: assina os tokens JWT. A chave vem do .env
-    // (nunca no código) e o token vale por 1 dia.
+    // (nunca no código). Aula 33: o Access Token agora vale 15 min
+    // (JWT_ACCESS_EXPIRES_IN no .env permite trocar).
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1d' },
+        signOptions: {
+          expiresIn: (configService.get<string>('JWT_ACCESS_EXPIRES_IN') ??
+            '15m') as never,
+        },
       }),
       inject: [ConfigService],
     }),
 
     // Aula 31: base do Passport (estratégias de login).
     PassportModule,
-
     // Aula 20: registra o Schema/Model de Produto.
     MongooseModule.forFeature([
       { name: Produto.name, schema: ProdutoSchema },
-
       // Aula 25: Model da Categoria (referenciada pelo Produto).
       { name: Categoria.name, schema: CategoriaSchema },
-
       // Aula 26: Model do Usuário (com o hook pre-save).
       { name: Usuario.name, schema: UsuarioSchema },
     ]),
@@ -113,7 +111,8 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
     AuthService,
     // Aula 31: a estratégia que valida o token JWT.
     JwtStrategy,
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // Aula 33: a estratégia que valida o Refresh Token.
+    JwtRefreshStrategy,
   ],
 })
 

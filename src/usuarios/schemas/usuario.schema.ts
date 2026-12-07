@@ -5,7 +5,6 @@ import { Role } from '../../auth/role.enum.js';
 
 // Custo do hash: cada +1 dobra o tempo de cálculo.
 const SALT_ROUNDS = 10;
-
 // Aula 26: Atividade Prática "O Guardião de Acessos".
 @Schema({ timestamps: true })
 export class Usuario {
@@ -20,16 +19,20 @@ export class Usuario {
   email: string;
   @Prop({ required: true })
   senha: string;
-
-  // Aula 32: perfis do usuário. O Mongoose recusa valores fora do enum; quem se cadastra recebe só 'operador'.
+  // Aula 32: perfis do usuário. O Mongoose recusa valores
+  // fora do enum; quem se cadastra recebe só 'operador'.
   @Prop({
     type: [String],
     enum: Role,
     default: [Role.OPERADOR],
   })
   roles: Role[];
+  // Aula 33: hash do Refresh Token vigente. Sem default: só
+  // existe depois do 1o login. select: false = NUNCA sai nas
+  // consultas normais (só com .select('+refreshTokenHash')).
+  @Prop({ select: false })
+  refreshTokenHash?: string;
 }
-
 // Tipo de um documento Usuario vindo do banco (com _id etc.).
 export type UsuarioDocument = HydratedDocument<Usuario>;
 export const UsuarioSchema = SchemaFactory.createForClass(Usuario);
