@@ -28,11 +28,37 @@ describe('UsuarioSchema (hook pre-save)', () => {
       senha,
     });
 
+  it('conta nova nasce ativa e sem data de exclusão (Aula 35)', () => {
+    const doc = new Modelo({
+      nome: 'Ana',
+      email: 'ana@empresa.com',
+      senha: 'x',
+    });
+    expect(doc.ativo).toBe(true);
+    expect(doc.dataExclusao).toBeUndefined();
+  });
+
+  it('e-mail único só entre contas ativas: índice parcial (Aula 35)', () => {
+    const [chaves, opcoes] = UsuarioSchema.indexes().find(
+      ([k]) => 'email' in k,
+    )!;
+    expect(chaves).toEqual({ email: 1 });
+    expect(opcoes.unique).toBe(true);
+    expect(opcoes.partialFilterExpression).toEqual({
+      ativo: true,
+    });
+  });
+
+  it('só existe UM índice no e-mail (sem unique duplicado no campo)', () => {
+    const noEmail = UsuarioSchema.indexes().filter(([k]) => 'email' in k);
+    expect(noEmail).toHaveLength(1);
+  });
+
   it('refreshTokenHash nunca sai nas consultas normais (select: false)', () => {
     const caminho = UsuarioSchema.path('refreshTokenHash');
     expect(caminho.options.select).toBe(false);
   });
-  
+
   it('refreshTokenHash não tem valor padrão', () => {
     const doc = new Modelo({
       nome: 'Ana',
@@ -51,6 +77,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
     expect(Array.from(doc.roles)).toEqual(['operador']);
     expect(doc.validateSync()).toBeUndefined();
   });
+
   it('aceita o perfil admin', () => {
     const doc = new Modelo({
       nome: 'Ana',
@@ -60,6 +87,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
     });
     expect(doc.validateSync()).toBeUndefined();
   });
+
   it('recusa um perfil fora do enum', () => {
     const doc = new Modelo({
       nome: 'Ana',
@@ -85,6 +113,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
       true,
     );
   });
+
   it('não deve criptografar de novo se a senha não mudou', async () => {
     const hash = await bcrypt.hash('minhaSenha123', 4);
     const doc = doBanco(hash);
@@ -92,6 +121,7 @@ describe('UsuarioSchema (hook pre-save)', () => {
     await rodarHook(doc);
     expect(doc.senha).toBe(hash);
   });
+
   it('deve gerar hash novo quando a senha muda', async () => {
     const hash = await bcrypt.hash('minhaSenha123', 4);
     const doc = doBanco(hash);

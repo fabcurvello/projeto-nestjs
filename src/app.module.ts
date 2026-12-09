@@ -1,6 +1,12 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuditoriaPerfilMiddleware } from './usuarios/auditoria-perfil.middleware.js';
 import { loginRateLimit } from './common/rate-limit.js';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -32,10 +38,12 @@ import { LoggerMiddleware } from './logger/logger.middleware.js';
 import { ProdutosController } from './produtos/produtos.controller.js';
 import { ProdutosService } from './produtos/produtos.service.js';
 import { ColaboradoresController } from './colaboradores/colaboradores.controller.js';
+
 @Module({
   imports: [
     // Aula 18: variáveis de ambiente em toda a aplicação.
     ConfigModule.forRoot({ isGlobal: true }),
+
     // Aula 19: conexão com o MongoDB gerenciada pelo Nest
     // (substitui o mongoose.connect() manual do main.ts).
     MongooseModule.forRootAsync({
@@ -61,6 +69,7 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
       }),
       inject: [ConfigService],
     }),
+
     // Aula 30: assina os tokens JWT. A chave vem do .env
     // (nunca no código). Aula 33: o Access Token agora vale 15 min
     // (JWT_ACCESS_EXPIRES_IN no .env permite trocar).
@@ -75,6 +84,7 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
       }),
       inject: [ConfigService],
     }),
+
     // Aula 31: base do Passport (estratégias de login).
     PassportModule,
     // Aula 20: registra o Schema/Model de Produto.
@@ -113,10 +123,16 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
     JwtRefreshStrategy,
   ],
 })
+
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     // Aplicado a todas as rotas da aplicação.
     consumer.apply(LoggerMiddleware).forRoutes('*');
+    // Aula 35: registra cada consulta ao perfil (GET /usuarios/:id).
+    consumer.apply(AuditoriaPerfilMiddleware).forRoutes({
+      path: 'usuarios/:id',
+      method: RequestMethod.GET,
+    });
     // Aula 34: no máximo 10 logins por minuto por IP.
     consumer.apply(loginRateLimit).forRoutes('auth/login');
   }

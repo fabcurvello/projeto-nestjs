@@ -10,9 +10,10 @@ const SALT_ROUNDS = 10;
 export class Usuario {
   @Prop({ required: true, trim: true })
   nome: string;
+  // Aula 35: sem unique:true aqui. A unicidade passou para o
+  // índice PARCIAL no fim do arquivo (só contas ativas).
   @Prop({
     required: true,
-    unique: true,
     trim: true,
     lowercase: true,
   })
@@ -32,10 +33,27 @@ export class Usuario {
   // consultas normais (só com .select('+refreshTokenHash')).
   @Prop({ select: false })
   refreshTokenHash?: string;
+  // Aula 35: quando a conta foi "excluída" (anonimizada).
+  @Prop()
+  dataExclusao?: Date;
+  // Aula 35: false depois da exclusão. Serve ao índice parcial.
+  @Prop({ default: true })
+  ativo: boolean;
 }
 // Tipo de um documento Usuario vindo do banco (com _id etc.).
 export type UsuarioDocument = HydratedDocument<Usuario>;
 export const UsuarioSchema = SchemaFactory.createForClass(Usuario);
+// Aula 35: e-mail único SÓ entre contas ativas. Contas anonimizadas
+// ficam todas com o mesmo e-mail e não podem colidir. O MongoDB só
+// aceita igualdade num índice parcial (nunca $exists: false),
+// por isso o campo ativo: true.
+UsuarioSchema.index(
+  { email: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { ativo: true },
+  },
+);
 // Hook pre('save'): roda ANTES de gravar o documento.
 // function (e não arrow): precisa do "this" do documento.
 UsuarioSchema.pre('save', async function () {

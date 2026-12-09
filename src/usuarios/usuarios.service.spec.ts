@@ -64,7 +64,7 @@ describe('UsuariosService', () => {
     expect(usuarioModel.findOne).toHaveBeenCalledWith({
       email: 'bruno.lima@empresa.com',
     });
-    expect(sel.select).toHaveBeenCalledWith('-senha -__v');
+    expect(sel.select).toHaveBeenCalledWith('-senha-__v');
   });
 
   // Correção conforme material aula 32 página 73.
@@ -80,6 +80,82 @@ describe('UsuariosService', () => {
       nome: dto.nome,
       email: dto.email,
       senha: dto.senha,
+    });
+  });
+
+  // (a constante NotFoundException já é importada no topo)
+  describe('exclusão com anonimização (Aula 35)', () => {
+    const ativo = () => ({
+      nome: 'Lia Antiga',
+      email: 'lia@empresa.com',
+      senha: '$2b$10$hashDaSenhaAntiga',
+      refreshTokenHash: '$2b$10$hashDoRefresh',
+      ativo: true,
+      dataExclusao: undefined as Date | undefined,
+      save: vi.fn().mockResolvedValue(undefined),
+    });
+
+    it('troca nome e e-mail por USUÁRIO_ANONIMIZADO e grava', async () => {
+      const doc = ativo();
+      usuarioModel.findById.mockResolvedValue(doc);
+      await service.remover(ID);
+      expect(doc.nome).toBe('USUÁRIO_ANONIMIZADO');
+      expect(doc.email).toBe('USUÁRIO_ANONIMIZADO');
+      expect(doc.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('marca ativo: false e registra dataExclusao', async () => {
+      const doc = ativo();
+      usuarioModel.findById.mockResolvedValue(doc);
+      await service.remover(ID);
+      expect(doc.ativo).toBe(false);
+      expect(doc.dataExclusao).toBeInstanceOf(Date);
+    });
+
+    it('descarta o hash da senha antiga (valor aleatório novo)', async () => {
+      const a = ativo();
+      const b = ativo();
+      usuarioModel.findById.mockResolvedValueOnce(a).mockResolvedValueOnce(b);
+      await service.remover(ID);
+      await service.remover(ID);
+      expect(a.senha).not.toBe('$2b$10$hashDaSenhaAntiga');
+      expect(a.senha).toMatch(/^[0-9a-f]{64}$/);
+      expect(a.senha).not.toBe(b.senha);
+    });
+
+    it('apaga o hash do refresh token', async () => {
+      const doc = ativo();
+      usuarioModel.findById.mockResolvedValue(doc);
+      await service.remover(ID);
+      expect(doc.refreshTokenHash).toBeUndefined();
+    });
+
+    it('lança 404 se o usuário não existe', async () => {
+      usuarioModel.findById.mockResolvedValue(null);
+      await expect(service.remover(ID)).rejects.toThrow(NotFoundException);
+    });
+
+    it('conta já excluída: não faz nada (mantém a data original)', async () => {
+      const antes = new Date('2026-01-01');
+      const doc = {
+        ...ativo(),
+        ativo: false,
+        dataExclusao: antes,
+      };
+      usuarioModel.findById.mockResolvedValue(doc);
+      await service.remover(ID);
+      expect(doc.save).not.toHaveBeenCalled();
+      expect(doc.dataExclusao).toBe(antes);
+    });
+    
+    it('conta antiga, sem o campo ativo, também pode ser excluída', async () => {
+      const doc = {
+        ...ativo(),
+        ativo: undefined as never,
+      };
+      usuarioModel.findById.mockResolvedValue(doc);
+      await service.remover(ID);
+      expect(doc.save).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -259,6 +335,7 @@ describe('UsuariosService', () => {
       ).resolves.toBe('Acesso Permitido');
       expect(usuarioModel.findOne).toHaveBeenCalledWith({
         email: 'diego@empresa.com',
+        ativo: { $ne: false },
       });
     });
 
