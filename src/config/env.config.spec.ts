@@ -59,6 +59,28 @@ describe('validarEnv (Aula 36)', () => {
     }
   });
 
+  it('Aula 38: recusa TRUST_PROXY e KEEP_ALIVE inválidos', () => {
+    for (const [nome, valor] of [
+      ['TRUST_PROXY', 'abc'],
+      ['TRUST_PROXY', '-1'],
+      ['KEEP_ALIVE_TIMEOUT_MS', '10'],
+      ['KEEP_ALIVE_TIMEOUT_MS', 'x'],
+    ]) {
+      expect(() => validarEnv({ ...ok, [nome]: valor })).toThrow(
+        new RegExp(nome),
+      );
+    }
+  });
+  it('Aula 38: aceita TRUST_PROXY=1 e KEEP_ALIVE=65000', () => {
+    expect(() =>
+      validarEnv({
+        ...ok,
+        TRUST_PROXY: '1',
+        KEEP_ALIVE_TIMEOUT_MS: '65000',
+      }),
+    ).not.toThrow();
+  });
+
   it('em produção recusa chave curta', () => {
     expect(() => validarEnv({ ...prod, JWT_SECRET: 'curta' })).toThrow(
       /JWT_SECRET é curta demais/,
@@ -82,7 +104,7 @@ describe('validarEnv (Aula 36)', () => {
       }),
     ).toThrow(/DIFERENTES/);
   });
-  
+
   it('em desenvolvimento NÃO exige chave longa nem diferente', () => {
     expect(() =>
       validarEnv({

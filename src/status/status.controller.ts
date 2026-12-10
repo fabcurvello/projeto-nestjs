@@ -2,6 +2,25 @@ import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Connection } from 'mongoose';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Aula 38: a versão vem do package.json (um valor a menos para
+// sincronizar a cada release). De src/status e de dist/status,
+// o package.json fica dois níveis acima.
+function lerVersao(): string {
+  try {
+    const arquivo = join(import.meta.dirname, '..', '..', 'package.json');
+    const pacote = JSON.parse(readFileSync(arquivo, 'utf8')) as {
+      version?: string;
+    };
+    return pacote.version ?? 'desconhecida';
+  } catch {
+    return 'desconhecida';
+  }
+}
+const VERSAO = lerVersao();
+
 // Aula 37: Health Check. Depois do deploy, quem chama GET /status
 // (você, o balanceador, um monitor) descobre se a API está viva
 // e se o banco responde. Rota pública e SEM segredos na resposta.
@@ -23,7 +42,7 @@ export class StatusController {
       status: conectado ? 'ok' : 'erro',
       database: conectado ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
-      version: process.env.APP_VERSION ?? 'desconhecida',
+      version: VERSAO,
     };
     // 503: um monitor ou balanceador entende que NÃO deve
     // mandar tráfego para esta instância.

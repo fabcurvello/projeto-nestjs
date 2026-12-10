@@ -1,6 +1,9 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { Connection } from 'mongoose';
 import { StatusController } from './status.controller.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 const comEstado = (readyState: number) =>
   new StatusController({
     readyState,
@@ -33,5 +36,14 @@ describe('StatusController (Aula 37)', () => {
   it('não vaza segredos na resposta', () => {
     const texto = JSON.stringify(comEstado(1).verificar());
     expect(texto).not.toMatch(/JWT|senha|mongodb:\/\//i);
+  });
+  it('a versão é a do package.json (Aula 38)', () => {
+    const pacote = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '..', '..', 'package.json'),
+        'utf8',
+      ),
+    ) as { version: string };
+    expect(comEstado(1).verificar().version).toBe(pacote.version);
   });
 });

@@ -39,6 +39,20 @@ export function validarEnv(
     }
   }
 
+  // Aula 38: inteiros opcionais de ajuste do servidor.
+  const inteiroOpcional = (nome: string, minimo: number) => {
+    const valor = texto(nome);
+    if (!valor) return;
+    const n = Number(valor);
+    if (!Number.isInteger(n) || n < minimo) {
+      problemas.push(`${nome} deve ser um inteiro maior ou igual a ${minimo}`);
+    }
+  };
+  inteiroOpcional('TRUST_PROXY', 0);
+  inteiroOpcional('KEEP_ALIVE_TIMEOUT_MS', 1000);
+
+  
+
   if (config['NODE_ENV'] === 'production') {
     for (const nome of ['JWT_SECRET', 'JWT_REFRESH_SECRET'] as const) {
       const valor = texto(nome);

@@ -6,9 +6,15 @@ import { join } from 'path';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { MongoExceptionFilter } from './common/filters/mongo-exception.filter.js';
+import { configurarServidor } from './config/servidor.config.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Aula 38: trust proxy, keep-alive e host (tudo opcional, por
+  // variáveis de ambiente). Veja src/config/servidor.config.ts.
+  const host = configurarServidor(app, process.env);
+
   // Aula 34: cabeçalhos HTTP de segurança (X-Frame-Options,
   // nosniff, CSP...) e remove o X-Powered-By.
   app.use(helmet());
@@ -34,6 +40,8 @@ async function bootstrap() {
   // Aula 27: traduz erros do MongoDB/Mongoose em respostas
   // seguras, em toda a aplicação.
   app.useGlobalFilters(new MongoExceptionFilter());
-  await app.listen(process.env.PORT ?? 3000);
+  const porta = process.env.PORT ?? 3000;
+  if (host) await app.listen(porta, host);
+  else await app.listen(porta);
 }
 await bootstrap();
