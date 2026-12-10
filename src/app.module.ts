@@ -7,6 +7,7 @@ import {
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuditoriaPerfilMiddleware } from './usuarios/auditoria-perfil.middleware.js';
+import { arquivoDeEnv, validarEnv } from './config/env.config.js';
 import { loginRateLimit } from './common/rate-limit.js';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -42,7 +43,13 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
 @Module({
   imports: [
     // Aula 18: variáveis de ambiente em toda a aplicação.
-    ConfigModule.forRoot({ isGlobal: true }),
+    // Aula 36: em produção lê o .env.production (NODE_ENV vem do
+    // shell) e o app só sobe com a configuração completa e válida.
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: arquivoDeEnv(process.env.NODE_ENV),
+      validate: validarEnv,
+    }),
 
     // Aula 19: conexão com o MongoDB gerenciada pelo Nest
     // (substitui o mongoose.connect() manual do main.ts).
