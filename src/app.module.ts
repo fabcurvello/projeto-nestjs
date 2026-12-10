@@ -39,6 +39,7 @@ import { LoggerMiddleware } from './logger/logger.middleware.js';
 import { ProdutosController } from './produtos/produtos.controller.js';
 import { ProdutosService } from './produtos/produtos.service.js';
 import { ColaboradoresController } from './colaboradores/colaboradores.controller.js';
+import { StatusController } from './status/status.controller.js';
 
 @Module({
   imports: [
@@ -115,6 +116,7 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
     CategoriasController,
     UsuariosController,
     AuthController,
+    StatusController,
   ],
   providers: [
     AppService,
@@ -130,7 +132,6 @@ import { ColaboradoresController } from './colaboradores/colaboradores.controlle
     JwtRefreshStrategy,
   ],
 })
-
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     // Aplicado a todas as rotas da aplicação.
