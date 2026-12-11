@@ -5,12 +5,16 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Param,
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { RequisicaoAutenticada } from '../auth/requisicao-autenticada.js';
+
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -18,6 +22,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Role } from '../auth/role.enum.js';
 import { Roles } from '../auth/roles.decorator.js';
@@ -33,6 +38,9 @@ import { FiltrosProdutoDto } from './dto/filtros-produto.dto.js';
 @ApiBearerAuth()
 @Controller('produtos')
 export class ProdutosController {
+  // Aula 39: Logger nativo do Nest (nível, contexto e timestamp).
+  private readonly logger = new Logger(ProdutosController.name);
+
   constructor(private readonly produtosService: ProdutosService) {}
 
   // POST /produtos
@@ -50,8 +58,19 @@ export class ProdutosController {
     status: 409,
     description: 'Produto já registrado.',
   })
-  async criar(@Body() createProdutoDto: CreateProdutoDto) {
-    return this.produtosService.create(createProdutoDto);
+  async criar(
+    @Body() createProdutoDto: CreateProdutoDto,
+    @Req() req: RequisicaoAutenticada,
+  ) {
+    const produto = await this.produtosService.create(createProdutoDto);
+    
+    // Aula 39: log INFO de auditoria. O e-mail vem do token
+    // (req.user), que só existe na camada HTTP.
+    this.logger.log(
+      `Produto cadastrado - produtoId: ${String(produto._id)}, ` +
+        `usuario: ${req.user.email}`,
+    );
+    return produto;
   }
 
   // GET /produtos?categoria=<id>&ordenar=preco_asc&pagina=2
@@ -124,7 +143,7 @@ export class ProdutosController {
   ) {
     return this.produtosService.update(id, updateProdutoDto);
   }
-  
+
   // DELETE /produtos/:id
   @Delete(':id')
   // Aula 32: só admin remove. O JwtAuthGuard vem da classe

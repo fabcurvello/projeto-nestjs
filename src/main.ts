@@ -6,6 +6,7 @@ import { join } from 'path';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { MongoExceptionFilter } from './common/filters/mongo-exception.filter.js';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { configurarServidor } from './config/servidor.config.js';
 
 async function bootstrap() {
@@ -37,9 +38,15 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
+
   // Aula 27: traduz erros do MongoDB/Mongoose em respostas
-  // seguras, em toda a aplicação.
-  app.useGlobalFilters(new MongoExceptionFilter());
+  // seguras, em toda a aplicação. Aula 39: AllExceptionsFilter
+  // é a rede de segurança para qualquer outro erro (500).
+  // O Nest inverte esta lista internamente: o ÚLTIMO passado
+  // aqui é o PRIMEIRO tentado. O catch-all vem primeiro na
+  // chamada para rodar por último de verdade.
+
+  app.useGlobalFilters(new AllExceptionsFilter(), new MongoExceptionFilter());
   const porta = process.env.PORT ?? 3000;
   if (host) await app.listen(porta, host);
   else await app.listen(porta);
